@@ -1,0 +1,155 @@
+@model WaiterBoard
+@{
+    string Ban(OrderItem i) => i.Order?.DiningSession?.DiningTable?.Name ?? "";
+    int? PhienId(OrderItem i) => i.Order?.DiningSessionId;
+}
+
+@if (Model.SupportRequests.Count > 0 || Model.CancelRequests.Count > 0 || Model.Incidents.Count > 0)
+{
+    <div class="card mb-3 border-warning">
+        <div class="card-header bg-warning-subtle">Cần xử lý ngay</div>
+        <div class="card-body p-2">
+            @foreach (var r in Model.SupportRequests)
+            {
+                <div class="the-mon d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="badge bg-dark">@r.DiningSession?.DiningTable?.Name</span>
+                        <span class="ten ms-1">@r.Type.Text()</span>
+                        @if (r.Note != null) { <span class="ghi-chu">- @r.Note</span> }
+                        <span class="nho text-muted ms-2">@r.CreatedAt.ToString("HH:mm") · @r.Status.Text()</span>
+                    </div>
+                    <div>
+                        @if (r.Status == SupportStatus.DangMo)
+                        {
+                            <partial name="_Nut" model='new ActionButton { Controller = "PhucVu", Action = "TiepNhanHoTro", Id = r.Id, Label = "Tiếp nhận", Css = "btn-outline-primary" }' />
+                        }
+                        <partial name="_Nut" model='new ActionButton { Controller = "PhucVu", Action = "HoanTatHoTro", Id = r.Id, Label = "Hoàn tất", Css = "btn-success" }' />
+                    </div>
+                </div>
+            }
+
+            @foreach (var c in Model.CancelRequests)
+            {
+                var i = c.OrderItem!;
+                <div class="the-mon d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="badge bg-dark">@Ban(i)</span>
+                        <span class="ms-1">Khách xin hủy <b>@i.Quantity × @i.ItemName</b></span>
+                        <span class="badge @i.Status.Badge()">@i.Status.Text()</span>
+                        <div class="ghi-chu">Lý do: @c.Reason</div>
+                    </div>
+                    <div class="text-nowrap">
+                        <partial name="_Nut" model='new ActionButton { Controller = "PhucVu", Action = "XuLyYeuCauHuy", Id = c.Id, Label = "Duyệt hủy", Css = "btn-danger", Extra = new() { ["approve"] = "true" } }' />
+                        <partial name="_Nut" model='new ActionButton { Controller = "PhucVu", Action = "XuLyYeuCauHuy", Id = c.Id, Label = "Không duyệt", Css = "btn-outline-secondary", Prompt = "Ghi chú cho khách (vd: món đã đang làm)", PromptField = "note", Extra = new() { ["approve"] = "false" } }' />
+                    </div>
+                </div>
+            }
+
+            @foreach (var i in Model.Incidents)
+            {
+                <div class="the-mon su-co d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="badge bg-dark">@Ban(i)</span>
+                        <b class="ms-1">@i.Quantity × @i.ItemName</b>
+                        <span class="badge @i.Status.Badge()">@i.Status.Text()</span>
+                        <div class="ghi-chu">Sự cố từ bếp: @i.IncidentNote</div>
+                    </div>
+                    <div class="text-nowrap">
+                        <partial name="_Nut" model='new ActionButton { Controller = "PhucVu", Action = "GiaiQuyetSuCo", Id = i.Id, Version = i.Version, Label = "Đã xử lý, làm tiếp", Css = "btn-outline-success", Prompt = "Cách xử lý (vd: khách đồng ý chờ thêm)", PromptField = "note" }' />
+                        <partial name="_Nut" model='new ActionButton { Controller = "PhucVu", Action = "HuyMon", Id = i.Id, Version = i.Version, Label = "Hủy món", Css = "btn-outline-danger", Prompt = "Lý do hủy món" }' />
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between">
+                <span>Món chờ xác nhận</span>
+                <span class="badge bg-warning text-dark">@Model.WaitingConfirm.Count</span>
+            </div>
+            <div class="card-body p-2">
+                @if (Model.WaitingConfirm.Count == 0)
+                {
+                    <p class="text-muted small mb-0">Không có món mới.</p>
+                }
+                @foreach (var g in Model.WaitingConfirm.GroupBy(i => i.OrderId))
+                {
+                    var first = g.First();
+                    <div class="mb-2">
+                        <div class="nho text-muted mb-1">
+                            <a asp-action="Phien" asp-route-id="@PhienId(first)" class="badge bg-dark text-decoration-none">@Ban(first)</a>
+                            Đơn #@g.Key · @first.Order?.CreatedAt.ToString("HH:mm")
+                        </div>
+                        @foreach (var i in g)
+                        {
+                            bool coYeuCauHuy = i.CancelRequests.Any(c => c.Status == CancelRequestStatus.ChoDuyet);
+                            <div class="the-mon">
+                                <div class="d-flex justify-content-between">
+                                    <span class="ten">@i.Quantity × @i.ItemName</span>
+                                    <span class="nho">@i.LineTotal.Vnd()</span>
+                                </div>
+                                @if (i.Note != null) { <div class="ghi-chu">Ghi chú: @i.Note</div> }
+                                <div class="mt-1">
+                                    @if (coYeuCauHuy)
+                                    {
+                                        <span class="badge bg-danger">Khách đang xin hủy - xử lý ở trên</span>
+                                    }
+                                    else
+                                    {
+                                        <partial name="_Nut" model='new ActionButton { Controller = "PhucVu", Action = "XacNhan", Id = i.Id, Version = i.Version, Label = "Xác nhận", Css = "btn-primary" }' />
+                                    }
+                                    <partial name="_Nut" model='new ActionButton { Controller = "PhucVu", Action = "TuChoi", Id = i.Id, Version = i.Version, Label = "Từ chối", Css = "btn-outline-danger", Prompt = "Lý do từ chối (vd: món đã hết)" }' />
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between">
+                <span>Món sẵn sàng - mang ra bàn</span>
+                <span class="badge bg-success">@Model.ReadyToServe.Count</span>
+            </div>
+            <div class="card-body p-2">
+                @if (Model.ReadyToServe.Count == 0)
+                {
+                    <p class="text-muted small mb-0">Chưa có món nào xong.</p>
+                }
+                @foreach (var i in Model.ReadyToServe)
+                {
+                    <div class="the-mon d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="badge bg-dark">@Ban(i)</span>
+                            <span class="ten ms-1">@i.Quantity × @i.ItemName</span>
+                            @if (i.Note != null) { <div class="ghi-chu">@i.Note</div> }
+                            <div class="nho text-muted">Xong lúc @i.ReadyAt?.ToString("HH:mm")</div>
+                        </div>
+                        <partial name="_Nut" model='new ActionButton { Controller = "PhucVu", Action = "DaGiao", Id = i.Id, Version = i.Version, Label = "Đã giao món", Css = "btn-success" }' />
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (Model.WaitingPayment.Count > 0)
+{
+    <div class="card mt-3">
+        <div class="card-header">Bàn chờ thanh toán</div>
+        <div class="card-body p-2">
+            @foreach (var s in Model.WaitingPayment)
+            {
+                <a asp-controller="ThanhToan" asp-action="Index" asp-route-id="@s.Id" class="btn btn-outline-warning btn-sm me-1 mb-1">
+                    @s.DiningTable?.Name - tính tiền
+                </a>
+            }
+        </div>
+    </div>
+}

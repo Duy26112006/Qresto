@@ -85,6 +85,8 @@ public class TestDb : IDisposable
         public FakeNotifier Notifier { get; } = new();
         public DiningSessionService Sessions { get; }
         public OrderService Orders { get; }
+        public OrderItemService Items { get; }
+        public SupportService Support { get; }
         public GuestStatusService Status { get; }
         public MenuService Menu { get; }
 
@@ -93,6 +95,8 @@ public class TestDb : IDisposable
             Db = db;
             Sessions = new DiningSessionService(db, Notifier);
             Orders = new OrderService(db, Sessions, Notifier);
+            Items = new OrderItemService(db, Notifier);
+            Support = new SupportService(db, Notifier);
             Status = new GuestStatusService(db, Sessions);
             Menu = new MenuService(db, Notifier);
         }
@@ -128,6 +132,15 @@ public class TestDb : IDisposable
     {
         using var db = NewContext();
         return db.DiningSessions.AsNoTracking().First(s => s.Id == id);
+    }
+
+    // Dua mot dong mon di het luong toi Da phuc vu
+    public async Task ServeAsync(int itemId)
+    {
+        using (var s = NewServices()) await s.Items.ConfirmAsync(itemId, Version(itemId), PhucVu);
+        using (var s = NewServices()) await s.Items.StartCookingAsync(itemId, Version(itemId), Bep);
+        using (var s = NewServices()) await s.Items.MarkReadyAsync(itemId, Version(itemId), Bep);
+        using (var s = NewServices()) await s.Items.MarkServedAsync(itemId, Version(itemId), PhucVu);
     }
 
     public List<int> ItemIdsOfOrder(int orderId)

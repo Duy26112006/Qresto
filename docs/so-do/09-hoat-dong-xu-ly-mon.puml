@@ -1,0 +1,51 @@
+@startuml
+!include _style.iuml
+title Qresto - Hoạt động xử lý một dòng món
+|Phục vụ|
+start
+:Nhận đơn mới (SignalR);
+:Xem dòng món Chờ xác nhận theo bàn;
+if (Khách đang xin hủy dòng này?) then (có)
+  :Duyệt hoặc không duyệt yêu cầu hủy;
+  if (Duyệt?) then (có)
+    :Dòng món -> Đã hủy;
+    stop
+  else (không)
+  endif
+else (không)
+endif
+if (Nhận món?) then (từ chối)
+  :Nhập lý do, dòng -> Bị từ chối;
+  stop
+else (xác nhận)
+  :Dòng -> Chờ chế biến;
+endif
+|Bếp|
+:Thấy món trên màn hình bếp
+(bàn, số lượng, ghi chú, thời gian chờ);
+if (Làm được?) then (không)
+  :Báo sự cố, ghi nội dung
+  (món giữ trạng thái, bật cờ sự cố);
+  |Phục vụ|
+  if (Xử lý sự cố) then (hủy món)
+    :Dòng -> Đã hủy (có lý do);
+    stop
+  else (đã trao đổi với khách)
+    :Giải quyết sự cố, làm tiếp;
+  endif
+  |Bếp|
+else (có)
+endif
+:Bấm "Bắt đầu làm" -> Đang chế biến;
+:Bấm "Xong" -> Sẵn sàng phục vụ;
+if (Bấm nhầm và món chưa giao?) then (có)
+  :Hoàn tác về Đang chế biến (nhập lý do),
+  làm tiếp rồi bấm "Xong" lại;
+else (không)
+endif
+|Phục vụ|
+:Mang món ra bàn;
+:Bấm "Đã giao món" -> Đã phục vụ;
+:Tạm tính của bàn được cập nhật;
+stop
+@enduml

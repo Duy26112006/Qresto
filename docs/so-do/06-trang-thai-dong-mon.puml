@@ -1,0 +1,43 @@
+@startuml
+!include _style.iuml
+title Qresto - Trạng thái dòng món (OrderItem)
+
+state "Chờ xác nhận" as ChoXacNhan
+state "Chờ chế biến" as ChoCheBien
+state "Đang chế biến" as DangCheBien
+state "Sẵn sàng phục vụ" as SanSang
+state "Đã phục vụ" as DaPhucVu
+state "Bị từ chối" as BiTuChoi
+state "Đã hủy" as DaHuy
+
+[*] --> ChoXacNhan : Khách gửi đơn thành công
+ChoXacNhan --> ChoCheBien : Phục vụ xác nhận\n[không có yêu cầu hủy chờ duyệt]
+ChoXacNhan --> BiTuChoi : Phục vụ từ chối (có lý do)
+ChoCheBien --> DangCheBien : Bếp bắt đầu làm\n[không có yêu cầu hủy chờ duyệt,\nkhông có sự cố]
+DangCheBien --> SanSang : Bếp báo xong\n[không có sự cố]
+SanSang --> DangCheBien : Hoàn tác do bấm nhầm\n(bếp/quản lý, có lý do)
+SanSang --> DaPhucVu : Phục vụ xác nhận đã giao\n[không có sự cố]
+
+ChoXacNhan --> DaHuy : Duyệt yêu cầu hủy của khách\nhoặc phục vụ/quản lý hủy (có lý do)
+ChoCheBien --> DaHuy : như trên
+DangCheBien --> DaHuy : Quản lý hủy ngoại lệ (có lý do)
+SanSang --> DaHuy : Quản lý hủy ngoại lệ (có lý do)
+
+DaPhucVu --> [*]
+BiTuChoi --> [*]
+DaHuy --> [*]
+
+note bottom of DaHuy
+  Bị từ chối và Đã hủy vẫn lưu trong lịch sử,
+  không tính vào tạm tính và hóa đơn.
+end note
+
+note right of DangCheBien
+  Sự cố là CỜ trên dòng món (HasIncident),
+  không phải trạng thái. Báo được khi món ở
+  Chờ chế biến, Đang chế biến, Sẵn sàng.
+  Khi còn sự cố: không bắt đầu làm, không báo
+  xong, không giao, không chốt thu tiền.
+  Phục vụ/quản lý giải quyết sự cố hoặc hủy món.
+end note
+@enduml

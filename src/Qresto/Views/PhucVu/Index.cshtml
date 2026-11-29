@@ -1,0 +1,26 @@
+@{
+    ViewData["Title"] = "Phục vụ";
+}
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <h5 class="mb-0">Màn hình phục vụ</h5>
+    <div class="small text-muted">
+        <label class="me-3"><input type="checkbox" id="batAmThanh" /> Báo âm thanh khi có đơn mới</label>
+        Cập nhật lúc <span id="capNhatLuc">--</span>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-xl-8">
+        <div data-tai-lai="@Url.Action("BangViec")">
+            <p class="text-muted">Đang tải...</p>
+        </div>
+    </div>
+    <div class="col-xl-4">
+        <div class="card">
+            <div class="card-header">Sơ đồ bàn</div>
+            <div class="card-body p-2" data-tai-lai="@Url.Action("SoDoBan")">
+                <p class="text-muted">Đang tải...</p>
+            </div>
+        </div>
+    </div>
+</div>

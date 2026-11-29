@@ -1,0 +1,125 @@
+@model SessionDetail
+@{
+    var s = Model.Session;
+    bool isManager = User.IsInRole(Roles.QuanLy);
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h5 class="mb-0">@s.DiningTable?.Name · Phiên #@s.Id</h5>
+        <div class="text-muted small">
+            Bắt đầu @s.StartedAt.ToString("HH:mm dd/MM/yyyy") ·
+            <b>@s.Status.Text()</b>
+            @if (s.EndedAt != null) { <span>· kết thúc @s.EndedAt?.ToString("HH:mm")</span> }
+            @if (s.CancelReason != null) { <span>· lý do hủy: @s.CancelReason</span> }
+        </div>
+    </div>
+    <div class="d-flex gap-1 flex-wrap">
+        @if (s.Status == SessionStatus.ChoThanhToan)
+        {
+            <partial name="_Nut" model='new ActionButton { Controller = "PhucVu", Action = "MoLaiPhucVu", Id = s.Id, Label = "Cho gọi thêm", Css = "btn-outline-secondary", Confirm = "Chuyển bàn về Đang phục vụ để khách gọi thêm?" }' />
+        }
+        @if (s.IsActive)
+        {
+            <partial name="_Nut" model='new ActionButton { Controller = "PhucVu", Action = "HuyPhien", Id = s.Id, Label = "Hủy phiên không thu tiền", Css = "btn-outline-danger", Prompt = "Lý do hủy phiên (chỉ hủy được khi mọi món đã hủy hoặc bị từ chối)" }' />
+        }
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        @foreach (var o in Model.Orders)
+        {
+            <div class="card mb-2">
+                <div class="card-header py-1 nho">Đơn #@o.Id · gửi lúc @o.CreatedAt.ToString("HH:mm:ss")</div>
+                <div class="card-body p-0">
+                    <table class="table table-sm bang-gon mb-0">
+                        <tbody>
+                        @foreach (var i in o.Items)
+                        {
+                            var choHuy = i.CancelRequests.FirstOrDefault(c => c.Status == CancelRequestStatus.ChoDuyet);
+                            <tr class="@(i.Status is OrderItemStatus.DaHuy or OrderItemStatus.BiTuChoi ? "text-muted" : "")">
+                                <td style="width:40%">
+                                    <b>@i.Quantity × @i.ItemName</b>
+                                    @if (i.Note != null) { <div class="ghi-chu nho">@i.Note</div> }
+                                    @if (i.HasIncident) { <div class="text-warning nho">Sự cố: @i.IncidentNote</div> }
+                                    @if (choHuy != null) { <div class="text-danger nho">Khách xin hủy: @choHuy.Reason</div> }
+                                    @if (i.RejectReason != null) { <div class="nho">Từ chối: @i.RejectReason</div> }
+                                    @if (i.CancelReason != null) { <div class="nho">Hủy: @i.CancelReason</div> }
+                                </td>
+                                <td class="text-end nho">@i.UnitPrice.Vnd()</td>
+                                <td><span class="badge @i.Status.Badge()">@i.Status.Text()</span></td>
+                                <td class="text-end text-nowrap">
+                                    @if (s.IsActive)
+                                    {
+                                        if (choHuy != null)
+                                        {
+                                            <partial name="_Nut" model='new ActionButton { Controller = "PhucVu", Action = "XuLyYeuCauHuy", Id = choHuy.Id, Label = "Duyệt hủy", Css = "btn-danger", Extra = new() { ["approve"] = "true" } }' />
+                                            <partial name="_Nut" model='new ActionButton { Controller = "PhucVu", Action = "XuLyYeuCauHuy", Id = choHuy.Id, Label = "Không duyệt", Prompt = "Ghi chú cho khách", PromptField = "note", Extra = new() { ["approve"] = "false" } }' />
+                                        }
+                                        else if (i.Status == OrderItemStatus.ChoXacNhan)
+                                        {
+                                            <partial name="_Nut" model='new ActionButton { Controller = "PhucVu", Action = "XacNhan", Id = i.Id, Version = i.Version, Label = "Xác nhận", Css = "btn-primary" }' />
+                                            <partial name="_Nut" model='new ActionButton { Controller = "PhucVu", Action = "TuChoi", Id = i.Id, Version = i.Version, Label = "Từ chối", Css = "btn-outline-danger", Prompt = "Lý do từ chối" }' />
+                                        }
+                                        if (i.Status == OrderItemStatus.SanSangPhucVu && !i.HasIncident)
+                                        {
+                                            <partial name="_Nut" model='new ActionButton { Controller = "PhucVu", Action = "DaGiao", Id = i.Id, Version = i.Version, Label = "Đã giao", Css = "btn-success" }' />
+                                        }
+                                        if (i.HasIncident)
+                                        {
+                                            <partial name="_Nut" model='new ActionButton { Controller = "PhucVu", Action = "GiaiQuyetSuCo", Id = i.Id, Version = i.Version, Label = "Giải quyết sự cố", Css = "btn-outline-success", Prompt = "Cách xử lý", PromptField = "note" }' />
+                                        }
+                                        if (i.Status == OrderItemStatus.ChoCheBien && choHuy == null
+                                            || (isManager && (i.Status == OrderItemStatus.DangCheBien || i.Status == OrderItemStatus.SanSangPhucVu)))
+                                        {
+                                            <partial name="_Nut" model='new ActionButton { Controller = "PhucVu", Action = "HuyMon", Id = i.Id, Version = i.Version, Label = "Hủy món", Css = "btn-outline-danger", Prompt = "Lý do hủy món" }' />
+                                        }
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+        @if (Model.Orders.Count == 0)
+        {
+            <p class="text-muted">Phiên chưa có đơn.</p>
+        }
+    </div>
+
+    <div class="col-lg-4">
+        @if (Model.SupportRequests.Count > 0)
+        {
+            <div class="card mb-3">
+                <div class="card-header">Yêu cầu hỗ trợ</div>
+                <ul class="list-group list-group-flush nho">
+                    @foreach (var r in Model.SupportRequests)
+                    {
+                        <li class="list-group-item">@r.CreatedAt.ToString("HH:mm") · @r.Type.Text() · <i>@r.Status.Text()</i></li>
+                    }
+                </ul>
+            </div>
+        }
+
+        <div class="card">
+            <div class="card-header">Lịch sử xử lý</div>
+            <div style="max-height:360px; overflow:auto">
+                <table class="table table-sm bang-gon mb-0 nho">
+                    @foreach (var l in Model.Logs)
+                    {
+                        <tr>
+                            <td class="text-nowrap">@l.At.ToString("HH:mm:ss")</td>
+                            <td>
+                                <b>@l.Action</b> - @l.ActorName
+                                @if (l.FromStatus != l.ToStatus && l.ToStatus != null) { <span class="text-muted">(@l.FromStatus → @l.ToStatus)</span> }
+                                @if (l.Reason != null) { <div class="text-muted">@l.Reason</div> }
+                            </td>
+                        </tr>
+                    }
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

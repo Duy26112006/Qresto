@@ -1,0 +1,10 @@
+@model SessionDetail
+@{
+    ViewData["Title"] = Model.Session.DiningTable?.Name;
+}
+<div class="mb-2">
+    <a asp-action="Index" class="btn btn-sm btn-light">&larr; Màn hình phục vụ</a>
+</div>
+<div data-tai-lai="@Url.Action("ChiTietPhien", new { id = Model.Session.Id })">
+    <partial name="_ChiTietPhien" model="Model" />
+</div>

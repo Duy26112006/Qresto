@@ -1,0 +1,18 @@
+@model ActionButton
+<form asp-controller="@Model.Controller" asp-action="@Model.Action" method="post" class="js-action d-inline"
+      data-prompt="@Model.Prompt" data-confirm="@Model.Confirm">
+    <input type="hidden" name="id" value="@Model.Id" />
+    @if (Model.Version != null)
+    {
+        <input type="hidden" name="version" value="@Model.Version" />
+    }
+    @if (Model.Prompt != null)
+    {
+        <input type="hidden" name="@Model.PromptField" data-prompt-field value="" />
+    }
+    @foreach (var kv in Model.Extra)
+    {
+        <input type="hidden" name="@kv.Key" value="@kv.Value" />
+    }
+    <button type="submit" class="btn btn-sm @Model.Css">@Model.Label</button>
+</form>

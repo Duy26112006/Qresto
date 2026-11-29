@@ -1,0 +1,20 @@
+@{
+    ViewData["Title"] = "Bếp";
+}
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <h5 class="mb-0">Màn hình bếp</h5>
+    <div class="small text-muted">Cập nhật lúc <span id="capNhatLuc">--</span></div>
+</div>
+
+<div data-tai-lai="@Url.Action("BangBep")">
+    <p class="text-muted">Đang tải...</p>
+</div>
+
+<div class="card mt-3">
+    <div class="card-header" data-bs-toggle="collapse" data-bs-target="#tinhTrangMon" role="button">
+        Tình trạng món (bấm để mở) - đánh dấu món tạm hết để khách không gọi được
+    </div>
+    <div class="collapse" id="tinhTrangMon">
+        <div class="card-body p-2" data-tai-lai="@Url.Action("TinhTrangMon")"></div>
+    </div>
+</div>

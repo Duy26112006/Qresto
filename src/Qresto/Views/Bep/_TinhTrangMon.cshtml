@@ -1,0 +1,26 @@
+@model List<MenuItem>
+<table class="table table-sm bang-gon mb-0">
+    @foreach (var g in Model.GroupBy(m => m.Category?.Name))
+    {
+        <tr class="table-light"><th colspan="3">@g.Key</th></tr>
+        @foreach (var m in g)
+        {
+            <tr>
+                <td>@m.Name</td>
+                <td>
+                    <span class="badge @(m.Status == MenuItemStatus.DangBan ? "bg-success" : "bg-secondary")">@m.Status.Text()</span>
+                </td>
+                <td class="text-end">
+                    @if (m.Status == MenuItemStatus.DangBan)
+                    {
+                        <partial name="_Nut" model='new ActionButton { Controller = "Bep", Action = "DoiTinhTrang", Id = m.Id, Label = "Báo tạm hết", Css = "btn-outline-danger", Extra = new() { ["status"] = "TamHet" } }' />
+                    }
+                    else
+                    {
+                        <partial name="_Nut" model='new ActionButton { Controller = "Bep", Action = "DoiTinhTrang", Id = m.Id, Label = "Bán lại", Css = "btn-outline-success", Extra = new() { ["status"] = "DangBan" } }' />
+                    }
+                </td>
+            </tr>
+        }
+    }
+</table>
