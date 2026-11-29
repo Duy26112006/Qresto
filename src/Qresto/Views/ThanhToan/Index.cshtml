@@ -1,0 +1,120 @@
+@model PaymentSummary
+@{
+    ViewData["Title"] = "Tính tiền " + Model.TableName;
+    var s = Model.Session;
+}
+<div class="mb-2">
+    <a asp-controller="PhucVu" asp-action="Phien" asp-route-id="@s.Id" class="btn btn-sm btn-light">&larr; Chi tiết phiên</a>
+</div>
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between">
+                <span>Tính tiền - @Model.TableName (phiên #@s.Id)</span>
+                <span>@s.Status.Text()</span>
+            </div>
+            <div class="card-body">
+                <table class="table table-sm">
+                    <thead>
+                        <tr><th>Món</th><th class="text-center">SL</th><th class="text-end">Đơn giá</th><th class="text-end">Thành tiền</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var i in Model.Items)
+                    {
+                        var tinhTien = i.IsChargeable;
+                        <tr class="@(tinhTien ? "" : "text-muted")">
+                            <td>
+                                @if (tinhTien) { @i.ItemName } else { <s>@i.ItemName</s> }
+                            </td>
+                            <td class="text-center">@i.Quantity</td>
+                            <td class="text-end">@i.UnitPrice.Vnd()</td>
+                            <td class="text-end">@(tinhTien ? i.LineTotal.Vnd() : "-")</td>
+                            <td><span class="badge @i.Status.Badge()">@i.Status.Text()</span></td>
+                        </tr>
+                    }
+                    </tbody>
+                    <tfoot>
+                        <tr class="fs-5">
+                            <th colspan="3">Tổng cộng</th>
+                            <th class="text-end">@Model.Subtotal.Vnd()</th>
+                            <th></th>
+                        </tr>
+                    </tfoot>
+                </table>
+
+                @if (s.Status == SessionStatus.DangPhucVu)
+                {
+                    <div class="alert alert-info">
+                        Bàn đang phục vụ. Bấm "Bắt đầu thanh toán" để khóa gọi thêm rồi mới tính tiền.
+                    </div>
+                    <form asp-controller="PhucVu" asp-action="BatDauThanhToan" method="post">
+                        <input type="hidden" name="id" value="@s.Id" />
+                        <input type="hidden" name="returnUrl" value="@Url.Action("Index", new { id = s.Id })" />
+                        <button class="btn btn-warning">Bắt đầu thanh toán</button>
+                    </form>
+                }
+                else if (!Model.CanConfirm)
+                {
+                    <div class="alert alert-warning">
+                        <b>Chưa thể xác nhận thu tiền:</b>
+                        <ul class="mb-0">
+                            @foreach (var b in Model.Blockers) { <li>@b</li> }
+                        </ul>
+                    </div>
+                    <a asp-controller="PhucVu" asp-action="Phien" asp-route-id="@s.Id" class="btn btn-outline-secondary">Đi xử lý món</a>
+                    <a asp-action="Index" asp-route-id="@s.Id" class="btn btn-light">Tải lại</a>
+                }
+                else
+                {
+                    <form asp-action="XacNhan" method="post"
+                          onsubmit="return confirm('Xác nhận ĐÃ NHẬN đủ @Model.Subtotal.Vnd() từ khách?');">
+                        <input type="hidden" name="id" value="@s.Id" />
+                        <input type="hidden" name="total" value="@Model.Subtotal" />
+                        <input type="hidden" name="version" value="@Model.PaymentVersion" />
+                        <div class="mb-3">
+                            <label class="form-label d-block">Phương thức</label>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="method" id="ttTienMat" value="TienMat" checked />
+                                <label class="form-check-label" for="ttTienMat">Tiền mặt</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="method" id="ttCK" value="ChuyenKhoan" />
+                                <label class="form-check-label" for="ttCK">Chuyển khoản (đã kiểm tra nhận tiền)</label>
+                            </div>
+                        </div>
+                        <div class="mb-3" id="tienKhachDuaBox">
+                            <label class="form-label">Khách đưa (để tính tiền thối, không bắt buộc)</label>
+                            <input type="number" class="form-control" id="tienKhachDua" min="0" step="1000" />
+                            <div class="small mt-1" id="tienThoi"></div>
+                        </div>
+                        <button class="btn btn-success btn-lg">Xác nhận đã thu tiền</button>
+                        <span class="text-muted small ms-2">Chỉ bấm sau khi đã thực nhận tiền.</span>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // tinh tien thoi cho tien mat, chi hien thi
+        (function () {
+            const input = document.getElementById('tienKhachDua');
+            if (!input) return;
+            const tong = @Model.Subtotal;
+            input.addEventListener('input', () => {
+                const dua = parseInt(input.value || '0');
+                const out = document.getElementById('tienThoi');
+                if (!dua) { out.textContent = ''; return; }
+                out.textContent = dua >= tong
+                    ? 'Tiền thối: ' + (dua - tong).toLocaleString('vi-VN') + ' đ'
+                    : 'Khách đưa còn thiếu ' + (tong - dua).toLocaleString('vi-VN') + ' đ';
+                out.className = 'small mt-1 ' + (dua >= tong ? 'text-success' : 'text-danger');
+            });
+            document.querySelectorAll('input[name=method]').forEach(r => r.addEventListener('change', () => {
+                document.getElementById('tienKhachDuaBox').classList.toggle('d-none', r.value !== 'TienMat' || !r.checked);
+            }));
+        })();
+    </script>
+}

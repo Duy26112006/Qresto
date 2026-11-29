@@ -14,13 +14,22 @@
         </div>
     </div>
     <div class="d-flex gap-1 flex-wrap">
+        @if (s.Status == SessionStatus.DangPhucVu)
+        {
+            <partial name="_Nut" model='new ActionButton { Controller = "PhucVu", Action = "BatDauThanhToan", Id = s.Id, Label = "Bắt đầu thanh toán", Css = "btn-warning", Confirm = "Chuyển bàn sang Chờ thanh toán? Khách sẽ không gọi thêm được." }' />
+        }
         @if (s.Status == SessionStatus.ChoThanhToan)
         {
+            <a asp-controller="ThanhToan" asp-action="Index" asp-route-id="@s.Id" class="btn btn-sm btn-warning">Tính tiền</a>
             <partial name="_Nut" model='new ActionButton { Controller = "PhucVu", Action = "MoLaiPhucVu", Id = s.Id, Label = "Cho gọi thêm", Css = "btn-outline-secondary", Confirm = "Chuyển bàn về Đang phục vụ để khách gọi thêm?" }' />
         }
         @if (s.IsActive)
         {
             <partial name="_Nut" model='new ActionButton { Controller = "PhucVu", Action = "HuyPhien", Id = s.Id, Label = "Hủy phiên không thu tiền", Css = "btn-outline-danger", Prompt = "Lý do hủy phiên (chỉ hủy được khi mọi món đã hủy hoặc bị từ chối)" }' />
+        }
+        @if (s.Invoice != null)
+        {
+            <a asp-controller="ThanhToan" asp-action="HoaDon" asp-route-id="@s.Invoice.Id" class="btn btn-sm btn-outline-primary">Xem hóa đơn</a>
         }
     </div>
 </div>
@@ -90,6 +99,28 @@
     </div>
 
     <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-header">Tạm tính</div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between fs-5">
+                    <span>Tạm tính</span><b>@Model.Payment.Subtotal.Vnd()</b>
+                </div>
+                @if (Model.Payment.PendingTotal > 0)
+                {
+                    <div class="text-muted small">Chờ xác nhận (chưa tính): @Model.Payment.PendingTotal.Vnd()</div>
+                }
+                @if (s.Status == SessionStatus.ChoThanhToan && Model.Payment.Blockers.Count > 0)
+                {
+                    <div class="alert alert-warning small mt-2 mb-0 p-2">
+                        <b>Chưa thể thu tiền:</b>
+                        <ul class="mb-0 ps-3">
+                            @foreach (var b in Model.Payment.Blockers) { <li>@b</li> }
+                        </ul>
+                    </div>
+                }
+            </div>
+        </div>
+
         @if (Model.SupportRequests.Count > 0)
         {
             <div class="card mb-3">
