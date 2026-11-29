@@ -1,0 +1,43 @@
+@model List<TableCard>
+@{
+    ViewData["Title"] = "Tổng quan";
+    ReportViewModel homNay = ViewBag.HomNay;
+    int dangPhucVu = Model.Count(c => c.Session != null);
+}
+<h5 class="mb-3">Tổng quan hôm nay (@DateTime.Today.ToString("dd/MM/yyyy"))</h5>
+<div class="row g-3 mb-3">
+    <div class="col-6 col-md-3">
+        <div class="card card-body">
+            <div class="text-muted small">Doanh thu hôm nay</div>
+            <div class="fs-4 fw-bold">@homNay.TotalRevenue.Vnd()</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card card-body">
+            <div class="text-muted small">Hóa đơn đã thu</div>
+            <div class="fs-4 fw-bold">@homNay.TotalInvoices</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card card-body">
+            <div class="text-muted small">Bàn đang có khách</div>
+            <div class="fs-4 fw-bold">@dangPhucVu / @Model.Count(c => c.Table.IsActive)</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card card-body">
+            <div class="text-muted small">Món bán chạy hôm nay</div>
+            <div class="fw-bold">@(homNay.TopItems.FirstOrDefault()?.Name ?? "-")</div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between">
+        <span>Sơ đồ bàn</span>
+        <span class="small text-muted">Cập nhật lúc <span id="capNhatLuc">--</span></span>
+    </div>
+    <div class="card-body" data-tai-lai="@Url.Action("SoDoBan", "PhucVu")">
+        <partial name="~/Views/PhucVu/_SoDoBan.cshtml" model="Model" />
+    </div>
+</div>

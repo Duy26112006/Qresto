@@ -1,0 +1,74 @@
+@model ReportViewModel
+@{
+    ViewData["Title"] = "Doanh thu";
+    int max = Model.Rows.Count == 0 ? 1 : Math.Max(1, Model.Rows.Max(r => r.Total));
+}
+<h5>Báo cáo doanh thu</h5>
+<form method="get" class="row g-2 align-items-end mb-3">
+    <div class="col-auto">
+        <label class="form-label small mb-0">Từ ngày</label>
+        <input type="date" name="tuNgay" value="@Model.From.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+    </div>
+    <div class="col-auto">
+        <label class="form-label small mb-0">Đến ngày</label>
+        <input type="date" name="denNgay" value="@Model.To.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+    </div>
+    <div class="col-auto">
+        <label class="form-label small mb-0">Nhóm theo</label>
+        <select name="nhom" class="form-select form-select-sm">
+            <option value="ngay" selected="@(Model.GroupBy == "ngay")">Ngày</option>
+            <option value="thang" selected="@(Model.GroupBy == "thang")">Tháng</option>
+        </select>
+    </div>
+    <div class="col-auto"><button class="btn btn-sm btn-secondary">Xem</button></div>
+</form>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header">
+                Doanh thu: <b>@Model.TotalRevenue.Vnd()</b> từ @Model.TotalInvoices hóa đơn
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>@(Model.GroupBy == "thang" ? "Tháng" : "Ngày")</th><th>Số HĐ</th><th class="text-end">Doanh thu</th><th style="width:35%"></th></tr></thead>
+                    <tbody>
+                    @foreach (var r in Model.Rows)
+                    {
+                        <tr>
+                            <td>@r.Label</td>
+                            <td>@r.InvoiceCount</td>
+                            <td class="text-end">@r.Total.Vnd()</td>
+                            <td>
+                                <div class="bg-danger-subtle" style="height:14px; width:@((long)r.Total * 100 / max)%"></div>
+                            </td>
+                        </tr>
+                    }
+                    @if (Model.Rows.Count == 0)
+                    {
+                        <tr><td colspan="4" class="text-muted">Chưa có hóa đơn trong khoảng thời gian này.</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <p class="small text-muted mt-2">Doanh thu chỉ tính hóa đơn đã thu tiền, theo thời điểm xác nhận thu tiền.</p>
+    </div>
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-header">Món bán chạy</div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>#</th><th>Món</th><th class="text-end">SL</th><th class="text-end">Doanh thu</th></tr></thead>
+                    <tbody>
+                    @{ int stt = 1; }
+                    @foreach (var t in Model.TopItems)
+                    {
+                        <tr><td>@(stt++)</td><td>@t.Name</td><td class="text-end">@t.Quantity</td><td class="text-end">@t.Revenue.Vnd()</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

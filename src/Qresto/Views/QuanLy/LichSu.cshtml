@@ -1,0 +1,52 @@
+@model List<DiningSession>
+@{
+    ViewData["Title"] = "Lịch sử phiên";
+    List<DiningTable> bans = ViewBag.Ban;
+    DateTime? ngay = ViewBag.Ngay;
+    int? banId = ViewBag.BanId;
+}
+<h5>Lịch sử phiên phục vụ</h5>
+<form method="get" class="row g-2 align-items-end mb-3">
+    <div class="col-auto">
+        <label class="form-label small mb-0">Ngày</label>
+        <input type="date" name="ngay" value="@ngay?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+    </div>
+    <div class="col-auto">
+        <label class="form-label small mb-0">Bàn</label>
+        <select name="banId" class="form-select form-select-sm">
+            <option value="">Tất cả</option>
+            @foreach (var b in bans)
+            {
+                <option value="@b.Id" selected="@(b.Id == banId)">@b.Name</option>
+            }
+        </select>
+    </div>
+    <div class="col-auto"><button class="btn btn-sm btn-secondary">Lọc</button></div>
+</form>
+
+<table class="table table-sm table-hover bg-white">
+    <thead>
+        <tr><th>Phiên</th><th>Bàn</th><th>Bắt đầu</th><th>Kết thúc</th><th>Kết quả</th><th class="text-end">Tiền thu</th><th></th></tr>
+    </thead>
+    <tbody>
+        @foreach (var s in Model)
+        {
+            <tr>
+                <td>#@s.Id</td>
+                <td>@s.DiningTable?.Name</td>
+                <td>@s.StartedAt.ToString("HH:mm dd/MM")</td>
+                <td>@s.EndedAt?.ToString("HH:mm dd/MM")</td>
+                <td>
+                    @s.Status.Text()
+                    @if (s.CancelReason != null) { <span class="text-muted small">(@s.CancelReason)</span> }
+                </td>
+                <td class="text-end">@(s.Invoice != null ? s.Invoice.Total.Vnd() : "-")</td>
+                <td><a asp-controller="PhucVu" asp-action="Phien" asp-route-id="@s.Id">Chi tiết</a></td>
+            </tr>
+        }
+        @if (Model.Count == 0)
+        {
+            <tr><td colspan="7" class="text-muted">Không có phiên nào.</td></tr>
+        }
+    </tbody>
+</table>
