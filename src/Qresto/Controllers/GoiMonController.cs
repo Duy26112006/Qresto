@@ -16,14 +16,18 @@ public class GoiMonController : Controller
     private readonly MenuService _menu;
     private readonly OrderService _orders;
     private readonly GuestStatusService _status;
+    private readonly OrderItemService _items;
+    private readonly SupportService _support;
 
     public GoiMonController(DiningSessionService sessions, MenuService menu, OrderService orders,
-        GuestStatusService status)
+        GuestStatusService status, OrderItemService items, SupportService support)
     {
         _sessions = sessions;
         _menu = menu;
         _orders = orders;
         _status = status;
+        _items = items;
+        _support = support;
     }
 
     private string GuestKey()
@@ -77,6 +81,30 @@ public class GoiMonController : Controller
     [ValidateAntiForgeryToken]
     public Task<IActionResult> GuiDon(string token, [FromBody] SubmitOrderRequest req) =>
         Api(async () => await _orders.SubmitAsync(token, req, GuestKey()));
+
+    [HttpPost("yeu-cau-huy")]
+    [ValidateAntiForgeryToken]
+    public Task<IActionResult> YeuCauHuy(string token, [FromBody] GuestCancelInput input) =>
+        Api(async () =>
+        {
+            var key = GuestKey();
+            var session = await _sessions.RequireGuestSessionAsync(token, input.SessionId, key);
+            await _items.CreateCancelRequestAsync(session.Id, input.OrderItemId, input.Reason, key);
+            return "Đã gửi yêu cầu hủy, vui lòng chờ nhân viên xác nhận.";
+        });
+
+    [HttpPost("ho-tro")]
+    [ValidateAntiForgeryToken]
+    public Task<IActionResult> HoTro(string token, [FromBody] GuestSupportInput input) =>
+        Api(async () =>
+        {
+            if (!Enum.TryParse<SupportType>(input.Type, out var type))
+                throw new BusinessException(ErrorCodes.InvalidInput, "Loại yêu cầu không hợp lệ.");
+            var key = GuestKey();
+            var session = await _sessions.RequireGuestSessionAsync(token, input.SessionId, key);
+            await _support.CreateAsync(session, type, input.Note, key);
+            return "Đã báo nhân viên, vui lòng chờ trong giây lát.";
+        });
 
     // Boc loi nghiep vu thanh JSON co ma loi de JS xu ly
     private async Task<IActionResult> Api<T>(Func<Task<T>> action)
