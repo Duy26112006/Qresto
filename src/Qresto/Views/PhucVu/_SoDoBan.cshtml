@@ -1,0 +1,34 @@
+@model List<TableCard>
+<div class="row g-2">
+    @foreach (var c in Model)
+    {
+        var css = !c.Table.IsActive ? "ngung"
+            : c.Session == null ? "trong"
+            : c.Session.Status == SessionStatus.ChoThanhToan ? "cho-thanh-toan" : "dang-phuc-vu";
+        <div class="col-6 col-md-4 col-xl-6">
+            @if (c.Session != null)
+            {
+                <a class="o-ban @css" asp-controller="PhucVu" asp-action="Phien" asp-route-id="@c.Session.Id">
+                    <div class="d-flex justify-content-between">
+                        <b>@c.Table.Name</b>
+                        <span class="nho">@c.Session.StartedAt.ToString("HH:mm")</span>
+                    </div>
+                    <div class="nho">@c.Session.Status.Text()</div>
+                    <div class="nho">Tạm tính: @c.Subtotal.Vnd()</div>
+                    <div class="nho">
+                        @if (c.WaitingConfirm > 0) { <span class="badge bg-warning text-dark">@c.WaitingConfirm chờ XN</span> }
+                        @if (c.ReadyToServe > 0) { <span class="badge bg-success">@c.ReadyToServe sẵn sàng</span> }
+                        @if (c.OpenRequests > 0) { <span class="badge bg-danger">@c.OpenRequests yêu cầu</span> }
+                    </div>
+                </a>
+            }
+            else
+            {
+                <div class="o-ban @css">
+                    <b>@c.Table.Name</b>
+                    <div class="nho">@(c.Table.IsActive ? "Bàn trống" : "Ngừng sử dụng")</div>
+                </div>
+            }
+        </div>
+    }
+</div>
