@@ -11,14 +11,16 @@ public class PhucVuController : StaffBaseController
     private readonly StaffBoardService _board;
     private readonly OrderItemService _items;
     private readonly SupportService _support;
+    private readonly PaymentService _payment;
     private readonly DiningSessionService _sessions;
 
     public PhucVuController(StaffBoardService board, OrderItemService items, SupportService support,
-        DiningSessionService sessions)
+        PaymentService payment, DiningSessionService sessions)
     {
         _board = board;
         _items = items;
         _support = support;
+        _payment = payment;
         _sessions = sessions;
     }
 
@@ -94,6 +96,10 @@ public class PhucVuController : StaffBaseController
         RunAsync(() => _support.CompleteAsync(id, Actor), "Đã hoàn tất yêu cầu.", returnUrl);
 
     // ===== Phien =====
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public Task<IActionResult> BatDauThanhToan(int id, string? returnUrl) =>
+        RunAsync(() => _payment.StartByStaffAsync(id, Actor), "Bàn đã chuyển sang Chờ thanh toán.", returnUrl);
 
     [HttpPost, ValidateAntiForgeryToken]
     public Task<IActionResult> MoLaiPhucVu(int id, string? returnUrl) =>

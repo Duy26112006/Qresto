@@ -18,9 +18,10 @@ public class GoiMonController : Controller
     private readonly GuestStatusService _status;
     private readonly OrderItemService _items;
     private readonly SupportService _support;
+    private readonly PaymentService _payment;
 
     public GoiMonController(DiningSessionService sessions, MenuService menu, OrderService orders,
-        GuestStatusService status, OrderItemService items, SupportService support)
+        GuestStatusService status, OrderItemService items, SupportService support, PaymentService payment)
     {
         _sessions = sessions;
         _menu = menu;
@@ -28,6 +29,7 @@ public class GoiMonController : Controller
         _status = status;
         _items = items;
         _support = support;
+        _payment = payment;
     }
 
     private string GuestKey()
@@ -104,6 +106,17 @@ public class GoiMonController : Controller
             var session = await _sessions.RequireGuestSessionAsync(token, input.SessionId, key);
             await _support.CreateAsync(session, type, input.Note, key);
             return "Đã báo nhân viên, vui lòng chờ trong giây lát.";
+        });
+
+    [HttpPost("yeu-cau-thanh-toan")]
+    [ValidateAntiForgeryToken]
+    public Task<IActionResult> YeuCauThanhToan(string token, [FromBody] GuestSessionInput input) =>
+        Api(async () =>
+        {
+            var key = GuestKey();
+            var session = await _sessions.RequireGuestSessionAsync(token, input.SessionId, key);
+            await _payment.RequestByGuestAsync(session, key);
+            return "Đã gửi yêu cầu thanh toán. Nhân viên sẽ đến bàn để tính tiền.";
         });
 
     // Boc loi nghiep vu thanh JSON co ma loi de JS xu ly

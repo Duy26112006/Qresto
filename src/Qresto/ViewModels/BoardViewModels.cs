@@ -36,4 +36,5 @@ public class SessionDetail
     public List<Order> Orders { get; set; } = new();
     public List<SupportRequest> SupportRequests { get; set; } = new();
     public List<ActivityLog> Logs { get; set; } = new();
+    public PaymentSummary Payment { get; set; } = null!;
 }

@@ -9,10 +9,12 @@ namespace Qresto.Services;
 public class StaffBoardService
 {
     private readonly AppDbContext _db;
+    private readonly PaymentService _payment;
 
-    public StaffBoardService(AppDbContext db)
+    public StaffBoardService(AppDbContext db, PaymentService payment)
     {
         _db = db;
+        _payment = payment;
     }
 
     private IQueryable<OrderItem> ActiveItems()
@@ -119,7 +121,23 @@ public class StaffBoardService
                 .OrderByDescending(r => r.CreatedAt).ToListAsync(),
             Logs = await _db.ActivityLogs.AsNoTracking()
                 .Where(l => l.DiningSessionId == sessionId)
-                .OrderByDescending(l => l.At).ToListAsync()
+                .OrderByDescending(l => l.At).ToListAsync(),
+            Payment = await _payment.GetSummaryAsync(sessionId)
         };
+    }
+
+    public async Task<List<DiningSession>> GetSessionHistoryAsync(DateTime? date, int? tableId)
+    {
+        var q = _db.DiningSessions.AsNoTracking().Include(s => s.DiningTable).Include(s => s.Invoice)
+            .Where(s => s.Status == SessionStatus.DaDong || s.Status == SessionStatus.DaHuy);
+        if (date != null)
+        {
+            var d = date.Value.Date;
+            var next = d.AddDays(1);
+            q = q.Where(s => s.StartedAt >= d && s.StartedAt < next);
+        }
+        if (tableId != null)
+            q = q.Where(s => s.DiningTableId == tableId);
+        return await q.OrderByDescending(s => s.StartedAt).Take(200).ToListAsync();
     }
 }
