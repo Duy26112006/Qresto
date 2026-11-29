@@ -1,0 +1,110 @@
+@model KitchenBoard
+@{
+    var now = DateTime.Now;
+
+    // Canh bao cho lau: tinh tu luc phuc vu xac nhan, qua thoi gian che bien du kien + 5 phut
+    bool ChoLau(OrderItem i)
+    {
+        if (i.ConfirmedAt == null) return false;
+        var prep = i.MenuItem?.PrepTimeMinutes ?? 10;
+        return (now - i.ConfirmedAt.Value).TotalMinutes > prep + 5;
+    }
+    string Phut(DateTime? t) => t == null ? "" : ((int)(now - t.Value).TotalMinutes) + " phút";
+}
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card cot-bep">
+            <div class="card-header d-flex justify-content-between">
+                <span>Chờ làm</span><span class="badge bg-info text-dark">@Model.Waiting.Count</span>
+            </div>
+            <div class="card-body">
+                @foreach (var i in Model.Waiting)
+                {
+                    bool choHuy = i.CancelRequests.Any(c => c.Status == CancelRequestStatus.ChoDuyet);
+                    <div class="the-mon @(i.HasIncident ? "su-co" : ChoLau(i) ? "cho-lau" : "")">
+                        <div class="d-flex justify-content-between">
+                            <span class="ten">@i.Quantity × @i.ItemName</span>
+                            <span class="badge bg-dark">@i.Order?.DiningSession?.DiningTable?.Code</span>
+                        </div>
+                        @if (i.Note != null) { <div class="ghi-chu">@i.Note</div> }
+                        <div class="nho text-muted">Chờ @Phut(i.ConfirmedAt) @(ChoLau(i) ? "- chờ lâu!" : "")</div>
+                        @if (i.HasIncident) { <div class="nho text-warning">Sự cố: @i.IncidentNote (chờ phục vụ xử lý)</div> }
+                        <div class="mt-1">
+                            @if (choHuy)
+                            {
+                                <span class="badge bg-danger">Khách đang xin hủy, chưa làm</span>
+                            }
+                            else if (!i.HasIncident)
+                            {
+                                <partial name="_Nut" model='new ActionButton { Controller = "Bep", Action = "BatDau", Id = i.Id, Version = i.Version, Label = "Bắt đầu làm", Css = "btn-primary" }' />
+                            }
+                            @if (!i.HasIncident)
+                            {
+                                <partial name="_Nut" model='new ActionButton { Controller = "Bep", Action = "BaoSuCo", Id = i.Id, Version = i.Version, Label = "Báo sự cố", Css = "btn-outline-warning", Prompt = "Nội dung sự cố (vd: hết nguyên liệu)", PromptField = "note" }' />
+                            }
+                        </div>
+                    </div>
+                }
+                @if (Model.Waiting.Count == 0) { <p class="text-muted small">Không có món chờ.</p> }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card cot-bep">
+            <div class="card-header d-flex justify-content-between">
+                <span>Đang làm</span><span class="badge bg-primary">@Model.Cooking.Count</span>
+            </div>
+            <div class="card-body">
+                @foreach (var i in Model.Cooking)
+                {
+                    <div class="the-mon @(i.HasIncident ? "su-co" : ChoLau(i) ? "cho-lau" : "")">
+                        <div class="d-flex justify-content-between">
+                            <span class="ten">@i.Quantity × @i.ItemName</span>
+                            <span class="badge bg-dark">@i.Order?.DiningSession?.DiningTable?.Code</span>
+                        </div>
+                        @if (i.Note != null) { <div class="ghi-chu">@i.Note</div> }
+                        <div class="nho text-muted">Từ lúc xác nhận: @Phut(i.ConfirmedAt)</div>
+                        @if (i.HasIncident)
+                        {
+                            <div class="nho text-warning">Sự cố: @i.IncidentNote (chờ phục vụ xử lý)</div>
+                        }
+                        else
+                        {
+                            <div class="mt-1">
+                                <partial name="_Nut" model='new ActionButton { Controller = "Bep", Action = "SanSang", Id = i.Id, Version = i.Version, Label = "Xong - sẵn sàng", Css = "btn-success" }' />
+                                <partial name="_Nut" model='new ActionButton { Controller = "Bep", Action = "BaoSuCo", Id = i.Id, Version = i.Version, Label = "Báo sự cố", Css = "btn-outline-warning", Prompt = "Nội dung sự cố", PromptField = "note" }' />
+                            </div>
+                        }
+                    </div>
+                }
+                @if (Model.Cooking.Count == 0) { <p class="text-muted small">Chưa làm món nào.</p> }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card cot-bep">
+            <div class="card-header d-flex justify-content-between">
+                <span>Đã xong - chờ phục vụ mang ra</span><span class="badge bg-success">@Model.Ready.Count</span>
+            </div>
+            <div class="card-body">
+                @foreach (var i in Model.Ready)
+                {
+                    <div class="the-mon @(i.HasIncident ? "su-co" : "")">
+                        <div class="d-flex justify-content-between">
+                            <span class="ten">@i.Quantity × @i.ItemName</span>
+                            <span class="badge bg-dark">@i.Order?.DiningSession?.DiningTable?.Code</span>
+                        </div>
+                        <div class="nho text-muted">Xong lúc @i.ReadyAt?.ToString("HH:mm")</div>
+                        @if (i.HasIncident) { <div class="nho text-warning">Sự cố: @i.IncidentNote</div> }
+                        <div class="mt-1">
+                            <partial name="_Nut" model='new ActionButton { Controller = "Bep", Action = "HoanTac", Id = i.Id, Version = i.Version, Label = "Bấm nhầm, làm tiếp", Css = "btn-outline-secondary", Prompt = "Lý do hoàn tác" }' />
+                        </div>
+                    </div>
+                }
+                @if (Model.Ready.Count == 0) { <p class="text-muted small">Trống.</p> }
+            </div>
+        </div>
+    </div>
+</div>
