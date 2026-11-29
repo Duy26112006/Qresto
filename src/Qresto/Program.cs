@@ -53,6 +53,9 @@ builder.Services.AddScoped<DiningSessionService>();
 builder.Services.AddScoped<MenuService>();
 builder.Services.AddScoped<OrderService>();
 builder.Services.AddScoped<GuestStatusService>();
+builder.Services.AddScoped<OrderItemService>();
+builder.Services.AddScoped<SupportService>();
+builder.Services.AddScoped<StaffBoardService>();
 
 var app = builder.Build();
 
