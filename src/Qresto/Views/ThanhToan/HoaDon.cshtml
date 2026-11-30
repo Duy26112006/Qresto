@@ -1,0 +1,42 @@
+@model Invoice
+@{
+    ViewData["Title"] = "Hóa đơn #" + Model.Id;
+}
+<div class="khong-in mb-2">
+    <a asp-controller="PhucVu" asp-action="Index" class="btn btn-sm btn-light">&larr; Màn hình phục vụ</a>
+    <button class="btn btn-sm btn-outline-primary" onclick="window.print()">In hóa đơn</button>
+</div>
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-4">
+        <div class="card">
+            <div class="card-body">
+                <div class="text-center mb-2">
+                    <h5 class="mb-0">NHÀ HÀNG QRESTO</h5>
+                    <div class="small text-muted">Hóa đơn thanh toán</div>
+                </div>
+                <div class="small">
+                    Số HĐ: <b>@Model.Id.ToString("D6")</b><br />
+                    @Model.TableName · Phiên #@Model.DiningSessionId<br />
+                    Thời gian: @Model.PaidAt.ToString("HH:mm dd/MM/yyyy")<br />
+                    Thu ngân: @Model.CashierName
+                </div>
+                <hr />
+                <table class="table table-sm bang-gon small mb-1">
+                    @foreach (var i in Model.Items)
+                    {
+                        <tr>
+                            <td>@i.ItemName<br /><span class="text-muted">@i.Quantity × @i.UnitPrice.Vnd()</span></td>
+                            <td class="text-end">@i.LineTotal.Vnd()</td>
+                        </tr>
+                    }
+                </table>
+                <div class="d-flex justify-content-between fs-5">
+                    <b>Tổng cộng</b><b>@Model.Total.Vnd()</b>
+                </div>
+                <div class="small">Phương thức: @Model.PaymentMethod.Text()</div>
+                <hr />
+                <div class="text-center small text-muted">Cảm ơn quý khách!</div>
+            </div>
+        </div>
+    </div>
+</div>

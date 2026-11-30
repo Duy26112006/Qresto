@@ -1,0 +1,71 @@
+@model List<StaffAccountRow>
+@{
+    ViewData["Title"] = "Nhân viên";
+}
+<h5>Tài khoản nhân viên</h5>
+<div class="row">
+    <div class="col-lg-8">
+        <table class="table table-sm bg-white align-middle">
+            <thead><tr><th>Tên đăng nhập</th><th>Họ tên</th><th>Vai trò</th><th>Trạng thái</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var r in Model)
+            {
+                var u = r.User;
+                var fid = "nv" + u.Id;
+                <tr class="@(u.IsActive ? "" : "text-muted")">
+                    <td>@u.UserName</td>
+                    <td><input name="fullName" form="@fid" value="@u.FullName" class="form-control form-control-sm" /></td>
+                    <td>
+                        <select name="role" form="@fid" class="form-select form-select-sm">
+                            @foreach (var role in Roles.All)
+                            {
+                                <option value="@role" selected="@(role == r.Role)">@Roles.TenHienThi(role)</option>
+                            }
+                        </select>
+                    </td>
+                    <td>@(u.IsActive ? "Hoạt động" : "Đã khóa")</td>
+                    <td class="text-nowrap">
+                        <form asp-action="Sua" method="post" id="@fid" class="d-inline">
+                            <input type="hidden" name="id" value="@u.Id" />
+                            <button class="btn btn-sm btn-outline-primary">Lưu</button>
+                        </form>
+                        <form asp-action="Khoa" method="post" class="d-inline">
+                            <input type="hidden" name="id" value="@u.Id" />
+                            <input type="hidden" name="active" value="@((!u.IsActive).ToString().ToLower())" />
+                            <button class="btn btn-sm @(u.IsActive ? "btn-outline-danger" : "btn-outline-success")">@(u.IsActive ? "Khóa" : "Mở khóa")</button>
+                        </form>
+                        <form asp-action="DatLaiMatKhau" method="post" class="d-inline js-action"
+                              data-prompt="Mật khẩu mới cho @u.UserName (ít nhất 6 ký tự, có chữ số)">
+                            <input type="hidden" name="id" value="@u.Id" />
+                            <input type="hidden" name="password" data-prompt-field value="" />
+                            <button class="btn btn-sm btn-outline-secondary">Đặt lại MK</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+        <p class="small text-muted">Nhân viên nghỉ việc thì khóa tài khoản, không xóa để giữ lịch sử hóa đơn và xử lý món.</p>
+    </div>
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">Thêm tài khoản</div>
+            <div class="card-body">
+                <form asp-action="Them" method="post">
+                    <div class="mb-2"><input name="userName" class="form-control" placeholder="Tên đăng nhập (không dấu)" required /></div>
+                    <div class="mb-2"><input name="fullName" class="form-control" placeholder="Họ tên" required /></div>
+                    <div class="mb-2">
+                        <select name="role" class="form-select">
+                            @foreach (var role in Roles.All)
+                            {
+                                <option value="@role">@Roles.TenHienThi(role)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-2"><input name="password" type="password" class="form-control" placeholder="Mật khẩu (ít nhất 6 ký tự, có số)" required /></div>
+                    <button class="btn btn-qresto">Tạo tài khoản</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

@@ -55,7 +55,10 @@ builder.Services.AddScoped<OrderService>();
 builder.Services.AddScoped<GuestStatusService>();
 builder.Services.AddScoped<OrderItemService>();
 builder.Services.AddScoped<SupportService>();
+builder.Services.AddScoped<PaymentService>();
 builder.Services.AddScoped<StaffBoardService>();
+builder.Services.AddScoped<ReportService>();
+builder.Services.AddScoped<StaffAccountService>();
 
 var app = builder.Build();
 

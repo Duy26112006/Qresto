@@ -1,0 +1,44 @@
+@startuml
+!include _style.iuml
+title Qresto - Tuần tự xác nhận thu tiền và lập hóa đơn
+autonumber
+
+actor "Phục vụ / Quản lý" as NV
+participant "ThanhToanController" as C
+participant "PaymentService" as P
+participant "DiningSessionService" as S
+database "SQLite" as DB
+
+NV -> C : Mở màn hình tính tiền (phiên)
+C -> P : GetSummaryAsync(sessionId)
+P -> DB : Đọc phiên, dòng món, yêu cầu hủy
+P --> C : Tạm tính, PaymentVersion, danh sách lý do chưa thu được
+alt Còn lý do chặn (món chưa giao, yêu cầu hủy chờ duyệt, sự cố...)
+  C --> NV : Hiện lý do, khóa nút "Xác nhận đã thu tiền"
+else Đủ điều kiện
+  C --> NV : Hiện tổng tiền, chọn phương thức
+  NV -> NV : Nhận tiền mặt hoặc kiểm tra đã nhận chuyển khoản
+  NV -> C : POST XacNhan(sessionId, total, version, method)
+  C -> P : ConfirmAsync(...)
+  P -> DB : BEGIN IMMEDIATE
+  P -> DB : Đọc lại phiên, hóa đơn, dòng món
+  P -> P : Kiểm tra: Chờ thanh toán, chưa có hóa đơn,\ncó ít nhất 1 dòng Đã phục vụ, các dòng còn lại\nđã hủy/bị từ chối, không còn yêu cầu hủy/sự cố,\nphương thức hợp lệ, total và version khớp
+  alt Không thỏa hoặc dữ liệu đã thay đổi
+    P -> DB : ROLLBACK
+    P --> C : Conflict "Thông tin thanh toán đã thay đổi..."
+    C --> NV : Tải lại màn hình tính tiền
+  else Thỏa
+    P -> DB : Tạo Invoice + InvoiceItem\n(bản sao tên, số lượng, đơn giá)
+    P -> S : EndSessionAsync(phiên)
+    S -> DB : Phiên -> Đã đóng, thu hồi quyền khách,\nTurnVersion của bàn + 1
+    P -> DB : COMMIT
+    P --> C : Hóa đơn
+    C --> NV : Trang hóa đơn (in được)
+  end
+end
+note over P, DB
+  Hai nhân viên bấm cùng lúc: giao dịch chạy lần lượt,
+  người sau thấy phiên đã có hóa đơn. Thêm lớp bảo vệ:
+  UNIQUE(Invoices.DiningSessionId) nên chỉ có một hóa đơn.
+end note
+@enduml

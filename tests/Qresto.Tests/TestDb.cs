@@ -87,8 +87,10 @@ public class TestDb : IDisposable
         public OrderService Orders { get; }
         public OrderItemService Items { get; }
         public SupportService Support { get; }
+        public PaymentService Payment { get; }
         public GuestStatusService Status { get; }
         public MenuService Menu { get; }
+        public ReportService Report { get; }
 
         public Svc(AppDbContext db)
         {
@@ -97,8 +99,10 @@ public class TestDb : IDisposable
             Orders = new OrderService(db, Sessions, Notifier);
             Items = new OrderItemService(db, Notifier);
             Support = new SupportService(db, Notifier);
+            Payment = new PaymentService(db, Sessions, Notifier);
             Status = new GuestStatusService(db, Sessions);
             Menu = new MenuService(db, Notifier);
+            Report = new ReportService(db);
         }
 
         public void Dispose() => Db.Dispose();
