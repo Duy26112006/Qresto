@@ -33,7 +33,9 @@ public class BanController : StaffBaseController
         return View(await _tables.GetAllAsync());
     }
 
-    // Trang in QR cho tat ca ban
+        // Trang in QR cho tat ca ban.
+    // Ghi ro duong dan vi /Ban/InQr bi trung voi route ban/{token} cua trang goi mon
+    [HttpGet("Ban/InQr")]
     public async Task<IActionResult> InQr(int? id)
     {
         ViewBag.BaseUrl = BaseUrl();
